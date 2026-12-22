@@ -118,8 +118,7 @@ export default function SuperAdminTracking({ embedded = false }) {
 
   // Live socket
   useEffect(() => {
-    const authToken = localStorage.getItem('royalSpiceSuperAdminToken');
-
+const authToken = sessionStorage.getItem('royalSpiceSuperAdminToken');
     if (!authToken) return undefined;
 
     const socket = io(SOCKET_URL, {
