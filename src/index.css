@@ -1,0 +1,93 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { @apply font-body bg-navy-900 text-white antialiased; }
+h1,h2,h3 { @apply font-display; }
+@layer components {
+  .btn-gold { @apply inline-block rounded-full bg-gradient-to-r from-gold-600 via-gold-300 to-gold-500 px-7 py-3 font-semibold text-navy-900 shadow-lg shadow-gold-500/20 transition hover:scale-105 hover:shadow-gold-500/40; }
+  .btn-outline { @apply inline-block rounded-full border border-gold-500 px-7 py-3 font-medium text-gold-400 transition hover:bg-gold-500 hover:text-navy-900; }
+  .nav-link { @apply relative py-2 text-sm font-medium tracking-wide text-white/90 transition hover:text-gold-400; }
+  .nav-link::after { content:''; @apply absolute bottom-0 left-0 h-[2px] w-0 bg-gold-500 transition-all duration-300; }
+  .nav-link:hover::after, .nav-link.active::after { @apply w-full; }
+  .nav-link.active { @apply text-gold-400; }
+  .input { @apply w-full rounded-lg border border-white/15 bg-navy-800 px-4 py-3 text-white outline-none placeholder:text-white/40 focus:border-gold-500; }
+  .card { @apply rounded-2xl border border-gold-500/20 bg-navy-800/70 backdrop-blur; }
+  .gold-text { @apply bg-gradient-to-r from-gold-600 via-gold-300 to-gold-500 bg-[length:200%_100%] bg-clip-text text-transparent animate-shine; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@layer components {
+  .marquee:hover .animate-marquee { animation-play-state: paused; }
+}
+
+/* =====================================================
+   TOASTER
+   ===================================================== */
+@keyframes rsToastIn { from { opacity: 0; transform: translateX(24px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes rsToastBar { from { width: 100%; } to { width: 0; } }
+@keyframes rsPop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+.rs-toast { animation: rsToastIn .35s ease-out both; }
+.rs-toast-bar { animation-name: rsToastBar; animation-timing-function: linear; animation-fill-mode: forwards; }
+.rs-pop { animation: rsPop .5s ease-out both; }
+
+/* =====================================================
+   LIVE MAP MARKERS
+   ===================================================== */
+@keyframes rsPulse { 0% { transform: scale(.6); opacity: .8; } 100% { transform: scale(1.8); opacity: 0; } }
+.rs-bike-marker, .rs-pin-marker { background: transparent; border: 0; }
+.rs-bike-marker { position: relative; }
+.rs-bike-pulse { position: absolute; inset: 4px; border-radius: 9999px; background: rgba(34,197,94,.55); animation: rsPulse 1.8s ease-out infinite; }
+.rs-bike-body { position: absolute; inset: 4px; display: grid; place-items: center; border-radius: 9999px; background: #16a34a; border: 3px solid #fff; font-size: 18px; box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+.rs-pin { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9999px 9999px 9999px 0; transform: rotate(-45deg); border: 3px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.4); }
+.rs-pin > * { transform: rotate(45deg); }
+.rs-pin-home { background: #0ea5e9; }
+.rs-pin-kitchen { background: #d4af37; }
+.leaflet-container { font-family: inherit; z-index: 0; }
+
+/* =====================================================
+   MOBILE / TABLET MEDIA QUERIES
+   ===================================================== */
+html, body { max-width: 100%; overflow-x: hidden; }
+img, video, canvas, svg { max-width: 100%; }
+input, select, textarea { font-size: 16px; } /* stops iOS zoom on focus */
+
+@media (max-width: 1023px) {
+  .nav-link { padding: .6rem 0; }
+}
+
+@media (max-width: 767px) {
+  h1 { font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1.2; }
+  h2 { font-size: clamp(1.35rem, 5.5vw, 1.9rem); }
+  .btn-gold, .btn-outline { padding: .7rem 1.4rem; }
+  .card { border-radius: 1rem; }
+  /* roomier tap targets */
+  button, a.btn-gold, a.btn-outline { min-height: 40px; }
+  /* pages that sit under the fixed header */
+  main > section, main > div { scroll-margin-top: 6rem; }
+  .leaflet-control-zoom { display: none; }
+  .leaflet-popup-content { margin: 10px 12px; font-size: 13px; }
+}
+
+@media (max-width: 480px) {
+  main { overflow-x: hidden; }
+  .btn-gold, .btn-outline { width: auto; max-width: 100%; }
+  .leaflet-container { touch-action: pan-x pan-y; }
+}
+
+@media (max-width: 380px) {
+  html { font-size: 15px; }
+}
+
+@media (hover: none) {
+  .nav-link::after { display: none; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .h-\[380px\], .h-\[320px\] { height: 70vh; }
+}
+
+/* Toast + text animations */
+.rs-toast { animation: rsPop .5s cubic-bezier(.2,1.4,.4,1) both; }
+h1, h2 { animation: rsUp .7s ease-out both; }
+.rs-bike { animation: rsRide 3s ease-in-out infinite alternate; }
+@keyframes rsPop { from { opacity: 0; transform: translateX(60px) scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes rsUp { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
+@keyframes rsRide { from { transform: translateX(60px) scaleX(1); } to { transform: translateX(-60px) scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { h1, h2, .rs-toast, .rs-bike { animation: none; } }
