@@ -228,9 +228,9 @@ export default function TrackOrder() {
     }
 
     // Customer-specific token
-    const authToken = localStorage.getItem(
-      'royalSpiceCustomerToken'
-    );
+   const authToken = sessionStorage.getItem(
+  'royalSpiceCustomerToken'
+);
 
     if (!authToken) {
       setError('Customer login session not found.');
