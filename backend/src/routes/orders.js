@@ -807,8 +807,19 @@ router.get('/tracking/active', auth, allow('super_admin'), async (req, res) => {
        FROM orders o
        JOIN users customer ON customer.id = o.user_id
        JOIN users delivery ON delivery.id = o.delivery_user_id
-       LEFT JOIN delivery_locations dl
-         ON dl.id = (
+LEFT JOIN (
+  SELECT
+    order_id,
+    delivery_user_id,
+    MAX(id) AS latest_id
+  FROM delivery_locations
+  GROUP BY order_id, delivery_user_id
+) latest
+  ON latest.order_id = o.id
+ AND latest.delivery_user_id = o.delivery_user_id
+
+LEFT JOIN delivery_locations dl
+  ON dl.id = latest.latest_id         ON dl.id = (
            SELECT dl2.id
            FROM delivery_locations dl2
            WHERE dl2.order_id = o.id
