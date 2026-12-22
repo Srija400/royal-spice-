@@ -778,15 +778,14 @@ router.patch('/:id/delivered', auth, allow('delivery'), async (req, res) => {
   }
 });
 
-
 // ========================================
 // SUPER ADMIN - ALL ACTIVE DELIVERY LOCATIONS
 // ========================================
 
 router.get('/tracking/active', auth, allow('super_admin'), async (req, res) => {
   try {
-    const [rows] = await db.query(
-      `SELECT
+    const [rows] = await db.query(`
+      SELECT
         o.id AS order_id,
         o.status,
         o.order_type,
@@ -804,38 +803,33 @@ router.get('/tracking/active', auth, allow('super_admin'), async (req, res) => {
         dl.latitude,
         dl.longitude,
         dl.recorded_at
-       FROM orders o
-       JOIN users customer ON customer.id = o.user_id
-       JOIN users delivery ON delivery.id = o.delivery_user_id
-LEFT JOIN (
-  SELECT
-    order_id,
-    delivery_user_id,
-    MAX(id) AS latest_id
-  FROM delivery_locations
-  GROUP BY order_id, delivery_user_id
-) latest
-  ON latest.order_id = o.id
- AND latest.delivery_user_id = o.delivery_user_id
-
-LEFT JOIN delivery_locations dl
-  ON dl.id = latest.latest_id         ON dl.id = (
-           SELECT dl2.id
-           FROM delivery_locations dl2
-           WHERE dl2.order_id = o.id
-             AND dl2.delivery_user_id = o.delivery_user_id
-           ORDER BY dl2.recorded_at DESC, dl2.id DESC
-           LIMIT 1
-         )
-       WHERE o.status = 'OUT_FOR_DELIVERY'
-         AND o.delivery_user_id IS NOT NULL
-       ORDER BY o.delivery_accepted_at DESC`
-    );
+      FROM orders o
+      JOIN users customer
+        ON customer.id = o.user_id
+      JOIN users delivery
+        ON delivery.id = o.delivery_user_id
+      LEFT JOIN (
+        SELECT
+          order_id,
+          delivery_user_id,
+          MAX(id) AS latest_id
+        FROM delivery_locations
+        GROUP BY order_id, delivery_user_id
+      ) latest
+        ON latest.order_id = o.id
+       AND latest.delivery_user_id = o.delivery_user_id
+      LEFT JOIN delivery_locations dl
+        ON dl.id = latest.latest_id
+      WHERE o.status = 'OUT_FOR_DELIVERY'
+        AND o.delivery_user_id IS NOT NULL
+      ORDER BY o.delivery_accepted_at DESC
+    `);
 
     return res.json(rows);
 
   } catch (error) {
     console.error('Active delivery tracking error:', error);
+
     return res.status(500).json({
       message: 'Unable to load active deliveries'
     });
