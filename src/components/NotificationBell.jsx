@@ -39,7 +39,7 @@ export default function NotificationBell() {
           {list.map((r) => (
             <Link key={r.id} to="/my-orders" onClick={() => setOpen(false)} className="block border-b py-2">
               <b>Bulk order #{r.id} approved</b>
-              <br />Naanga ungala seekiram contact pannuvom.
+              <br />We will contact you shortly.
             </Link>
           ))}
         </div>

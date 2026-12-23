@@ -315,14 +315,28 @@ const availableOrders = orders.filter(
     return () => clearInterval(t);
   }, []);
 
-  function enableLocation() {
-    if (!navigator.geolocation) return toast.error('GPS not supported');
-    navigator.geolocation.getCurrentPosition(
-      () => { setLocState('on'); toast.success('Location ON'); },
-      () => { setLocState('off'); toast.error('Mobile/system Location-a ON panni browser-la Allow kudunga'); },
-      { enableHighAccuracy: true, timeout: 15000 }
-    );
+function enableLocation() {
+  if (!navigator.geolocation) {
+    return toast.error('GPS is not supported on this device.');
   }
+
+  navigator.geolocation.getCurrentPosition(
+    () => {
+      setLocState('on');
+      toast.success('Location enabled successfully.');
+    },
+    () => {
+      setLocState('off');
+      toast.error(
+        'Please turn ON your mobile/system location and allow location access in your browser.'
+      );
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000
+    }
+  );
+}
   useEffect(() => { enableLocation(); }, []);
 
   // CLEANUP GPS WHEN COMPONENT CLOSES
@@ -517,8 +531,9 @@ const availableOrders = orders.filter(
 
         {/* ASSIGNED ORDER ACTIONS */}
         {assigned && order.status !== 'OUT_FOR_DELIVERY' ? (
-          <p className="rounded-lg bg-white/5 p-3 text-center text-xs text-amber-300">Accepted · Kitchen status: {order.status}. Out for Delivery aana GPS start pannalam.</p>
-        ) : assigned ? (
+<p className="rounded-lg bg-white/5 p-3 text-center text-xs text-amber-300">
+  Accepted · Kitchen status: {order.status}. GPS tracking will be available once the order is marked Out for Delivery.
+</p>        ) : assigned ? (
           <>
             {/* INDIVIDUAL GPS CONTROL (one order at a time) */}
             <div
@@ -826,7 +841,7 @@ const availableOrders = orders.filter(
 
           {locState !== 'on' && (
             <button onClick={enableLocation} className="mb-5 w-full animate-pulse rounded-xl bg-red-600 p-4 text-sm font-bold">
-              📍 Unga mobile / system Location ON pannunga, apram inga click pannunga
+              📍 Please turn ON your mobile/system location, then click here.
             </button>
           )}
           {bulk > 0 && <p className="mb-5 rounded-xl border border-amber-400/40 p-4 text-sm font-bold text-amber-400">Pending Bulk Orders: {bulk}</p>}

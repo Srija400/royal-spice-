@@ -280,15 +280,15 @@ export default function Contact() {
               ROYAL SPICE EXPERIENCE
             </p>
 
-            <h2
-              className="contact-up text-4xl font-extrabold leading-tight sm:text-5xl md:text-6xl"
-              style={{ animationDelay: '.12s' }}
-            >
-              Let's Start a
-              <span className="block bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-600 bg-clip-text text-transparent">
-                Conversation
-              </span>
-            </h2>
+        <h2
+  className="contact-up mb-6 text-4xl font-extrabold leading-tight sm:text-5xl md:text-6xl"
+  style={{ animationDelay: '.12s' }}
+>
+  Let's Start a
+  <span className="block bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-600 bg-clip-text text-transparent">
+    Conversation
+  </span>
+</h2>
 
             <p
               className="contact-up mx-auto mt-6 max-w-2xl text-sm leading-8 text-slate-300 sm:text-base"
