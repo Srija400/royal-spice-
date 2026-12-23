@@ -284,7 +284,6 @@ export default function OperationsDashboard({ superMode = false }) {
     }
   }
 
-  // LOAD DASHBOARD
   async function load() {
     setLoading(true);
     setError('');
@@ -304,21 +303,24 @@ export default function OperationsDashboard({ superMode = false }) {
       setStats(s && typeof s === 'object' ? s : {});
 
       if (superMode) {
+        // oru API fail aanaalum mathadhu load aagum
+        const safe = (path) =>
+          api(path).catch((e) => {
+            console.error(path, e);
+            setError(e.message || `Unable to load ${path}`);
+            return null;
+          });
+
         const [u, a, l, b, m] = await Promise.all([
-          api('/management/users'),
-          api('/management/attendance'),
-          api('/management/delivery-locations'),
-          api('/management/bulk-orders'),
-          api('/management/menu-items')
+          safe('/management/users'),
+          safe('/management/attendance'),
+          safe('/management/delivery-locations'),
+          safe('/management/bulk-orders'),
+          safe('/management/menu-items')
         ]);
 
-        const customers = Array.isArray(u?.customers)
-          ? u.customers
-          : [];
-
-        const staff = Array.isArray(u?.staff)
-          ? u.staff
-          : [];
+        const customers = Array.isArray(u?.customers) ? u.customers : [];
+        const staff = Array.isArray(u?.staff) ? u.staff : [];
 
         setUsers([...customers, ...staff]);
         setAttendance(Array.isArray(a) ? a : []);
@@ -326,7 +328,6 @@ export default function OperationsDashboard({ superMode = false }) {
         setBulkOrders(Array.isArray(b) ? b : []);
         setMenuItems(Array.isArray(m) ? m : []);
 
-        // Booking failure should not block the other dashboard sections.
         await loadTableBookings(false);
       }
     } catch (e) {
