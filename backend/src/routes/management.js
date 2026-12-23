@@ -258,59 +258,16 @@ router.get(
   allow('super_admin'),
   async (req, res) => {
     try {
-            const [rows] = await db.query(
+      const [rows] = await db.query(
         `SELECT
-           o.id AS order_id,
-           o.status AS order_status,
-           o.order_type,
-           o.delivery_address,
-           o.created_at AS order_created_at,
-           o.delivery_accepted_at,
-
-           customer.id AS customer_id,
-           customer.name AS customer_name,
-           customer.phone AS customer_phone,
-
-           delivery.id AS delivery_user_id,
-           delivery.name AS delivery_person,
-           delivery.phone AS delivery_phone,
-
-           latest.latitude,
-           latest.longitude,
-           latest.recorded_at,
-
-           COALESCE(history.samples, 0) AS samples,
-           0 AS distance_km
-
-         FROM orders o
-
-         JOIN users customer
-           ON customer.id = o.user_id
-
-         JOIN users delivery
-           ON delivery.id = o.delivery_user_id
-          AND delivery.role = 'delivery'
-
-         LEFT JOIN (
-           SELECT
-             order_id,
-             delivery_user_id,
-             MAX(id) AS latest_id,
-             COUNT(*) AS samples
-           FROM delivery_locations
-           GROUP BY order_id, delivery_user_id
-         ) history
-           ON history.order_id = o.id
-          AND history.delivery_user_id = o.delivery_user_id
-
-         LEFT JOIN delivery_locations latest
-           ON latest.id = history.latest_id
-
-         WHERE o.order_type = 'Delivery'
-           AND o.status = 'OUT_FOR_DELIVERY'
-           AND o.delivery_user_id IS NOT NULL
-
-         ORDER BY o.delivery_accepted_at DESC`
+           a.*,
+           u.name,
+           u.email
+         FROM attendance a
+         JOIN users u ON u.id = a.user_id
+         ORDER BY
+           attendance_date DESC,
+           marked_at DESC`
       );
 
       res.json(rows);
@@ -1073,26 +1030,20 @@ router.get(
            ON delivery.id = o.delivery_user_id
           AND delivery.role = 'delivery'
 
-         LEFT JOIN delivery_locations latest
-           ON latest.id = (
-             SELECT dl.id
-             FROM delivery_locations dl
-             WHERE dl.order_id = o.id
-               AND dl.delivery_user_id = o.delivery_user_id
-             ORDER BY dl.recorded_at DESC, dl.id DESC
-             LIMIT 1
-           )
-
-         LEFT JOIN (
+                   LEFT JOIN (
            SELECT
              order_id,
              delivery_user_id,
+             MAX(id) AS latest_id,
              COUNT(*) AS samples
            FROM delivery_locations
            GROUP BY order_id, delivery_user_id
          ) history
            ON history.order_id = o.id
           AND history.delivery_user_id = o.delivery_user_id
+
+         LEFT JOIN delivery_locations latest
+           ON latest.id = history.latest_id
 
          WHERE o.order_type = 'Delivery'
            AND o.status = 'OUT_FOR_DELIVERY'
