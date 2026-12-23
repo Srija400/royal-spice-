@@ -74,6 +74,7 @@ export default function MyOrders() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [cancellingOrderId, setCancellingOrderId] = useState(null);
   const [hiddenOrders, setHiddenOrders] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('royal_hidden_orders') || '[]');
@@ -93,6 +94,37 @@ export default function MyOrders() {
     localStorage.setItem('royal_hidden_orders', JSON.stringify(updated));
     toast.success('Order hidden successfully');
   };
+
+  const cancelOrder = async (order) => {
+  if (!window.confirm(`Are you sure you want to cancel Order #${order.id}?`)) {
+    return;
+  }
+
+  try {
+    setCancellingOrderId(order.id);
+
+    await api(`/orders/${order.id}/cancel`, {
+      method: 'PATCH'
+    });
+
+    setOrders(prev =>
+      prev.map(item =>
+        item.id === order.id
+          ? { ...item, status: 'CANCELLED' }
+          : item
+      )
+    );
+
+    toast.success('Order cancelled successfully!');
+
+    loadOrders(true);
+
+  } catch (error) {
+    toast.error(error.message || 'Unable to cancel order');
+  } finally {
+    setCancellingOrderId(null);
+  }
+};
 
   async function loadOrders(silent) {
     const isSilent = silent === true;
@@ -328,8 +360,16 @@ export default function MyOrders() {
                   <div className="space-y-5">
 
                     {visibleOrders.map((order, index) => {
-                      const status = getOrderStatus(order);
-                      const canTrack = !['DELIVERED', 'CANCELLED'].includes(status);
+        const status = getOrderStatus(order);
+
+const canTrack = !['DELIVERED', 'CANCELLED'].includes(status);
+
+const canCancel = [
+  'PLACED',
+  'ACCEPTED',
+  'PREPARING',
+  'READY'
+].includes(status);
 
                       return (
                         <article
@@ -432,16 +472,33 @@ export default function MyOrders() {
                             </div>
                           )}
 
-                          {canTrack && (
-                            <div className="mt-5 flex justify-end">
-                              <Link
-                                to={`/track-order?orderId=${order.id}`}
-                                className="order-button inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-yellow-500 to-amber-300 px-6 py-2.5 text-xs font-extrabold text-[#07172b]"
-                              >
-                                Track Order →
-                              </Link>
-                            </div>
-                          )}
+                      {(canTrack || canCancel) && (
+  <div className="mt-5 flex flex-wrap justify-end gap-3">
+
+    {canCancel && (
+      <button
+        type="button"
+        onClick={() => cancelOrder(order)}
+        disabled={cancellingOrderId === order.id}
+        className="order-button inline-flex items-center justify-center rounded-full border border-red-400/40 bg-red-500/10 px-6 py-2.5 text-xs font-extrabold text-red-300 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {cancellingOrderId === order.id
+          ? 'Cancelling...'
+          : '✕ Cancel Order'}
+      </button>
+    )}
+
+    {canTrack && (
+      <Link
+        to={`/track-order?orderId=${order.id}`}
+        className="order-button inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-yellow-500 to-amber-300 px-6 py-2.5 text-xs font-extrabold text-[#07172b]"
+      >
+        Track Order →
+      </Link>
+    )}
+
+  </div>
+)}
 
                         </article>
                       );
