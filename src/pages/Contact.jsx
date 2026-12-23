@@ -268,8 +268,7 @@ export default function Contact() {
       <main className="overflow-hidden bg-[#07172b] text-white">
 
         {/* INTRO SECTION */}
-        <section className="relative px-4 pt-8 pb-12 md:pt-10 md:pb-16">
-
+<section className="relative px-4 pt-28 pb-12 md:pt-40 md:pb-16">
           <div className="contact-glow pointer-events-none absolute -left-32 top-10 h-80 w-80 rounded-full bg-amber-500/10 blur-[100px]" />
 
           <div className="contact-glow pointer-events-none absolute -right-32 bottom-0 h-80 w-80 rounded-full bg-blue-500/10 blur-[100px]" />
