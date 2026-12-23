@@ -83,9 +83,11 @@ export default function Delivery() {
     };
   }, [loadOrders]);
 
-  const availableOrders = orders.filter(
-    order => !order.delivery_user_id
-  );
+const availableOrders = orders.filter(
+  order =>
+    order.status === 'OUT_FOR_DELIVERY' &&
+    !order.delivery_user_id
+);
 
   // ------------------------------------------------
   // ONE-ORDER-AT-A-TIME GPS RULE

@@ -35,7 +35,7 @@ const STATUS_MESSAGES = {
 };
 
 function notifyNewOrder(req, order) {
-  emitTo(req, ['role:admin', 'role:super_admin', ...(order.order_type === 'Delivery' ? ['role:delivery'] : [])], 'order:new', {
+  emitTo(req, ['role:admin', 'role:super_admin'], 'order:new', {
     orderId: Number(order.id),
     total: Number(order.total),
     orderType: order.order_type,
@@ -465,7 +465,7 @@ router.get('/delivery', auth, allow('delivery'), async (req, res) => {
        FROM orders o
        JOIN users u ON u.id = o.user_id
        WHERE o.order_type = 'Delivery'
-         AND o.status IN ('PLACED','ACCEPTED','PREPARING','READY','OUT_FOR_DELIVERY')
+       AND o.status = 'OUT_FOR_DELIVERY'
          AND (o.payment_method = 'COD' OR o.payment_status = 'SUCCESS')
          AND (
            o.delivery_user_id IS NULL
@@ -633,17 +633,17 @@ router.patch('/:id/accept', auth, allow('delivery'), async (req, res) => {
   try {
     const { id } = req.params;
 
-    const [result] = await db.query(
-      `UPDATE orders
-       SET delivery_user_id = ?,
-           delivery_accepted_at = NOW()
-       WHERE id = ?
-         AND order_type = 'Delivery'
-         AND status IN ('PLACED','ACCEPTED','PREPARING','READY','OUT_FOR_DELIVERY')
-         AND (payment_method = 'COD' OR payment_status = 'SUCCESS')
-         AND delivery_user_id IS NULL`,
-      [req.user.id, id]
-    );
+const [result] = await db.query(
+  `UPDATE orders
+   SET delivery_user_id = ?,
+       delivery_accepted_at = NOW()
+   WHERE id = ?
+     AND order_type = 'Delivery'
+     AND status = 'OUT_FOR_DELIVERY'
+     AND (payment_method = 'COD' OR payment_status = 'SUCCESS')
+     AND delivery_user_id IS NULL`,
+  [req.user.id, id]
+);
 
     if (!result.affectedRows) {
       return res.status(409).json({
