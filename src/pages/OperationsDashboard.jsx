@@ -154,6 +154,17 @@ const orderStages = [
     badge: 'bg-green-500/20 text-green-300',
     button: 'Send to Delivery',
     nextStatus: 'OUT_FOR_DELIVERY'
+  },
+    {
+    status: 'CANCELLED',
+    title: 'Cancelled Orders',
+    description: 'Orders cancelled by customers',
+    color: 'border-red-500/30',
+    iconColor: 'text-red-400',
+    countColor: 'text-red-400',
+    badge: 'bg-red-500/20 text-red-300',
+    button: '',
+    nextStatus: ''
   }
 ];
 
@@ -247,18 +258,23 @@ export default function OperationsDashboard({ superMode = false }) {
 
     return String(booking.status).toUpperCase() === bookingFilter;
   });
+const paidOrders = orders.filter(order => {
+  const method = String(
+    order.payment_method || order.paymentMethod || ''
+  ).toUpperCase();
 
-  const paidOrders = orders.filter(order => {
-    const method = String(
-      order.payment_method || order.paymentMethod || ''
-    ).toUpperCase();
+  const paymentStatus = String(
+    order.payment_status || order.paymentStatus || ''
+  ).toUpperCase();
 
-    const paymentStatus = String(
-      order.payment_status || order.paymentStatus || ''
-    ).toUpperCase();
+  const status = String(order.status || '').trim().toUpperCase();
 
-    return method === 'COD' || paymentStatus === 'SUCCESS';
-  });
+  return (
+    status === 'CANCELLED' ||
+    method === 'COD' ||
+    paymentStatus === 'SUCCESS'
+  );
+});
 
   useEffect(() => {
     return () => {
@@ -1851,6 +1867,10 @@ function Orders({
   const stage = orderStages.find(
     item => item.status === selectedStage
   );
+    const cancelledOrders = orders.filter(
+    order =>
+      String(order.status || '').trim().toUpperCase() === 'CANCELLED'
+  );
 
   if (!selectedStage) {
     return (
@@ -1865,7 +1885,7 @@ function Orders({
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {orderStages.map(item => {
             const count = orders.filter(
               order =>
@@ -1901,6 +1921,184 @@ function Orders({
             );
           })}
         </div>
+      </div>
+    );
+  }
+
+    // CANCELLED ORDERS VIEW
+  if (selectedStage === 'CANCELLED') {
+    return (
+      <div className="space-y-5">
+
+        <button
+          onClick={onBack}
+          className="btn-outline flex items-center gap-2"
+        >
+          ← Back to Order Stages
+        </button>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/5 p-5">
+          <div>
+            <h3 className="text-xl font-bold text-red-400">
+              Cancelled Orders
+            </h3>
+
+            <p className="mt-1 text-sm text-white/50">
+              Orders cancelled by customers
+            </p>
+          </div>
+
+          <span className="rounded-lg bg-red-500/20 px-4 py-2 text-sm font-bold text-red-300">
+            {cancelledOrders.length} Orders
+          </span>
+        </div>
+
+        {cancelledOrders.length === 0 ? (
+          <div className="card p-10 text-center">
+            <ShoppingBag
+              size={42}
+              className="mx-auto mb-4 text-red-400"
+            />
+
+            <h3 className="text-lg font-bold">
+              No Cancelled Orders
+            </h3>
+
+            <p className="mt-2 text-sm text-white/50">
+              Customer cancelled orders will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-5 xl:grid-cols-2">
+
+            {cancelledOrders.map(order => (
+              <div
+                key={order.id}
+                className="rounded-xl border border-red-500/20 bg-navy-900 p-5"
+              >
+
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs text-white/40">
+                      ORDER #{order.id}
+                    </p>
+
+                    <h4 className="mt-1 text-lg font-bold text-gold-400">
+                      {order.customer_name || 'Customer'}
+                    </h4>
+
+                    <p className="mt-1 text-xs text-white/50">
+                      {formatDate(order.created_at)}
+                    </p>
+
+                    {order.customer_phone && (
+                      <p className="mt-2 text-sm text-white/60">
+                        Phone: {order.customer_phone}
+                      </p>
+                    )}
+                  </div>
+
+                  <span className="rounded-lg bg-red-500/20 px-3 py-2 text-xs font-bold text-red-300">
+                    CANCELLED
+                  </span>
+                </div>
+
+                <div className="mt-5 rounded-lg bg-white/5 p-4">
+                  <p className="mb-3 text-xs font-bold text-gold-400">
+                    ORDER ITEMS
+                  </p>
+
+                  {Array.isArray(order.items) && order.items.length > 0 ? (
+                    <div className="space-y-3">
+                      {order.items.map((item, index) => (
+                        <div
+                          key={item.id || index}
+                          className="flex items-center justify-between gap-3 text-sm"
+                        >
+                          <span className="text-white/80">
+                            {item.name}
+                          </span>
+
+                          <span className="font-semibold text-gold-400">
+                            × {item.qty}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-white/50">
+                      Item details unavailable.
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-4">
+
+                  <div>
+                    <p className="text-xs text-white/40">
+                      Payment Method
+                    </p>
+
+                    <p className="mt-1 text-sm font-semibold">
+                      {order.payment_method || order.paymentMethod || '-'}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-white/40">
+                      Payment Status
+                    </p>
+
+                    <p className="mt-1 text-sm font-semibold">
+                      {order.payment_status || order.paymentStatus || '-'}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-white/40">
+                      Order Type
+                    </p>
+
+                    <p className="mt-1 text-sm font-semibold">
+                      {getOrderTypeLabel(order)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-white/40">
+                      Total Amount
+                    </p>
+
+                    <p className="mt-1 font-bold text-gold-400">
+                      ₹{Number(order.total || 0).toLocaleString('en-IN')}
+                    </p>
+                  </div>
+
+                </div>
+
+                {(order.delivery_address || order.deliveryAddress) && (
+                  <div className="mt-4 rounded-lg bg-white/5 p-3">
+                    <p className="text-xs text-white/40">
+                      Delivery Address
+                    </p>
+
+                    <p className="mt-2 text-sm text-white/80">
+                      {order.delivery_address || order.deliveryAddress}
+                    </p>
+                  </div>
+                )}
+
+                <div className="mt-4 rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-center">
+                  <p className="text-sm font-semibold text-red-300">
+                    This order was cancelled by the customer.
+                  </p>
+                </div>
+
+              </div>
+            ))}
+
+          </div>
+        )}
       </div>
     );
   }

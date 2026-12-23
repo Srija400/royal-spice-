@@ -399,7 +399,6 @@ router.get('/mine', auth, allow('user'), async (req, res) => {
   }
 });
 
-
 // ========================================
 // ADMIN ORDER LIST
 // ========================================
@@ -413,8 +412,11 @@ router.get('/', auth, allow('admin'), async (req, res) => {
         u.phone AS customer_phone
        FROM orders o
        JOIN users u ON u.id = o.user_id
-       WHERE o.payment_method = 'COD'
-          OR o.payment_status = 'SUCCESS'
+       WHERE (
+         o.status = 'CANCELLED'
+         OR o.payment_method = 'COD'
+         OR o.payment_status = 'SUCCESS'
+       )
        ORDER BY o.created_at DESC`
     );
 
@@ -836,6 +838,100 @@ router.get('/tracking/active', auth, allow('super_admin'), async (req, res) => {
   }
 });
 
+// ========================================
+// CUSTOMER CANCEL ORDER
+// ========================================
+
+router.patch('/:id/cancel', auth, allow('user'), async (req, res) => {
+  const conn = await db.getConnection();
+
+  try {
+    const { id } = req.params;
+
+    await conn.beginTransaction();
+
+    const [orders] = await conn.query(
+      `SELECT * FROM orders
+       WHERE id = ? AND user_id = ?
+       FOR UPDATE`,
+      [id, req.user.id]
+    );
+
+    if (!orders.length) {
+      await conn.rollback();
+      return res.status(404).json({
+        message: 'Order not found'
+      });
+    }
+
+    const order = orders[0];
+
+    const cancellableStatuses = [
+      'PLACED',
+      'ACCEPTED',
+      'PREPARING',
+      'READY'
+    ];
+
+    if (!cancellableStatuses.includes(order.status)) {
+      await conn.rollback();
+      return res.status(400).json({
+        message: `Order cannot be cancelled at ${order.status} stage`
+      });
+    }
+
+    await conn.query(
+      `UPDATE orders
+       SET status = 'CANCELLED'
+       WHERE id = ? AND user_id = ?`,
+      [id, req.user.id]
+    );
+
+    await conn.commit();
+
+    const payload = {
+      orderId: Number(id),
+      status: 'CANCELLED',
+      cancelledBy: 'CUSTOMER',
+      message: STATUS_MESSAGES.CANCELLED
+    };
+
+    emitTo(
+      req,
+      [
+        `user:${req.user.id}`,
+        'role:admin',
+        'role:super_admin',
+        'tracking:super-admin',
+        `tracking:order:${id}`
+      ],
+      'order:status',
+      payload
+    );
+
+    return res.json({
+      message: 'Order cancelled successfully',
+      orderId: Number(id),
+      status: 'CANCELLED'
+    });
+
+  } catch (error) {
+    try {
+      await conn.rollback();
+    } catch (rollbackError) {
+      console.error(rollbackError);
+    }
+
+    console.error('Customer cancellation error:', error);
+
+    return res.status(500).json({
+      message: 'Unable to cancel order'
+    });
+
+  } finally {
+    conn.release();
+  }
+});
 
 // ========================================
 // DELIVERY PERSON SAVES GPS LOCATION
