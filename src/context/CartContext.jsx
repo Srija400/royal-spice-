@@ -99,17 +99,23 @@ export const CartProvider = ({ children }) => {
   // Clear cart
   const clear = () => setItems([])
 
-  // Cart total
-  const total = items.reduce(
-    (sum, item) => sum + Number(item.price) * item.qty,
-    0
-  )
+// Show cart only after the current user's cart is loaded
+const activeItems =
+  userId && loadedUser === String(userId)
+    ? items
+    : [];
 
-  // Cart item count
-  const count = items.reduce(
-    (sum, item) => sum + item.qty,
-    0
-  )
+// Cart total
+const total = activeItems.reduce(
+  (sum, item) => sum + Number(item.price) * item.qty,
+  0
+);
+
+// Cart item count
+const count = activeItems.reduce(
+  (sum, item) => sum + item.qty,
+  0
+);
 
   // Cart drawer controls
   const openCart = () => setCartOpen(true)
@@ -118,7 +124,7 @@ export const CartProvider = ({ children }) => {
   return (
     <Ctx.Provider
       value={{
-        items,
+      items: activeItems,
         add,
         dec,
         remove,

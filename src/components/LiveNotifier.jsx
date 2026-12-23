@@ -103,8 +103,10 @@ export default function LiveNotifier() {
       });
 
       socket.on('bulk:approved', update => {
-        toast.success(`Bulk order #${update.id} approved. Naanga ungala seekiram contact pannuvom.`, { title: 'Bulk Order Approved' });
-        fireRefresh('royal-bulk-refresh');
+toast.success(
+  `Bulk order #${update.id} has been approved. We will contact you shortly.`,
+  { title: 'Bulk Order Approved' }
+);        fireRefresh('royal-bulk-refresh');
       });
 
       socket.on('delivery:accepted', update => {

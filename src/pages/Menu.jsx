@@ -10,6 +10,7 @@ import {
 import { useCart } from '../context/CartContext'
 import { api } from '../utils/api'
 import { toast } from '../components/Toaster'
+import { useAuth } from '../context/AuthContext'
 
 // Backend image URL
 const API_URL = (
@@ -109,9 +110,17 @@ const filterFood = (foodItems, selectedCategory) => {
 
     default:
       {
-        const word = { burger: /burger/i, pizza: /pizza/i, sandwich: /sandwich/i, noodles: /noodle/i, 'fried-rice': /fried rice/i }[selectedCategory]
+        const word = {
+          burger: /burger/i,
+          pizza: /pizza/i,
+          sandwich: /sandwich/i,
+          noodles: /noodle/i,
+          'fried-rice': /fried rice/i
+        }[selectedCategory]
+
         return foodItems.filter(dish =>
-          dish.category === selectedCategory || (word && word.test(dish.name))
+          dish.category === selectedCategory ||
+          (word && word.test(dish.name))
         )
       }
   }
@@ -121,25 +130,78 @@ export default function Menu() {
   const { category } = useParams()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+
   const { add } = useCart()
+  const { user } = useAuth()
+
+  // CUSTOMER IDENTIFICATION
+  const userId =
+    user?.id ?? user?.userId ?? user?.ID ?? null
+
+  const currentUserKey = userId
+    ? String(userId)
+    : 'guest'
 
   const [foodItems, setFoodItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const [favorites, setFavorites] = useState(() => {
-    try {
-      return JSON.parse(
-        localStorage.getItem('royalSpiceFavorites') || '[]'
-      ) || []
-    } catch {
-      return []
-    }
-  })
+  // FAVOURITES
+  const [favorites, setFavorites] = useState([])
+  const [loadedUser, setLoadedUser] = useState(null)
+
+  // Prevent previous customer's favourites from displaying
+  const activeFavorites =
+    loadedUser === currentUserKey
+      ? favorites
+      : []
 
   const [showFavorites, setShowFavorites] = useState(
     searchParams.get('favorites') === '1'
   )
+
+  // LOAD CUSTOMER-SPECIFIC FAVOURITES
+  useEffect(() => {
+    if (!userId) {
+      setFavorites([])
+      setLoadedUser('guest')
+      return
+    }
+
+    const key = `royalSpiceFavorites_${userId}`
+
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(key) || '[]'
+      )
+
+      setFavorites(
+        Array.isArray(saved) ? saved : []
+      )
+    } catch {
+      setFavorites([])
+    }
+
+    setLoadedUser(String(userId))
+  }, [userId])
+
+  // SAVE CUSTOMER-SPECIFIC FAVOURITES
+  useEffect(() => {
+    if (!userId || loadedUser !== String(userId)) {
+      return
+    }
+
+    const key = `royalSpiceFavorites_${userId}`
+
+    localStorage.setItem(
+      key,
+      JSON.stringify(favorites)
+    )
+
+    window.dispatchEvent(
+      new Event('royal-favorites-updated')
+    )
+  }, [favorites, userId, loadedUser])
 
   // Load food items from database
   const loadFoodItems = async () => {
@@ -159,12 +221,20 @@ export default function Menu() {
         originalCategory: item.category
       }))
 
-      // same name or same photo is shown only once
+      // Same name or same photo is shown only once
       const seen = new Set()
+
       setFoodItems(formattedItems.filter((d) => {
         const keys = [d.name.trim().toLowerCase()]
-        if (d.image !== getFoodImage()) keys.push(d.image)
-        if (keys.some((k) => seen.has(k))) return false
+
+        if (d.image !== getFoodImage()) {
+          keys.push(d.image)
+        }
+
+        if (keys.some((k) => seen.has(k))) {
+          return false
+        }
+
         keys.forEach((k) => seen.add(k))
         return true
       }))
@@ -187,18 +257,6 @@ export default function Menu() {
     setShowFavorites(searchParams.get('favorites') === '1')
   }, [searchParams])
 
-  // Save favourites
-  useEffect(() => {
-    localStorage.setItem(
-      'royalSpiceFavorites',
-      JSON.stringify(favorites)
-    )
-
-    window.dispatchEvent(
-      new Event('royal-favorites-updated')
-    )
-  }, [favorites])
-
   // Filter category
   const selectedDishes = category
     ? filterFood(foodItems, category)
@@ -206,16 +264,28 @@ export default function Menu() {
 
   // Show favourites or selected category
   const q = (searchParams.get('q') || '').toLowerCase()
-  const dishes = (showFavorites ? favorites : selectedDishes)
-    .filter((d) => d.name.toLowerCase().includes(q))
 
-  // Add or remove favourite
+  const dishes = (
+    showFavorites ? activeFavorites : selectedDishes
+  ).filter((d) =>
+    d.name.toLowerCase().includes(q)
+  )
+
+  // ADD OR REMOVE FAVOURITE
   const toggleFavorite = (dish) => {
+    if (!userId || loadedUser !== String(userId)) {
+      toast.info('Please login to save your favourites.')
+      return
+    }
+
     toast.info(
-      favorites.some((item) => item.id === dish.id)
+      activeFavorites.some((item) => item.id === dish.id)
         ? `${dish.name} removed from favourites`
         : `${dish.name} added to favourites`,
-      { title: 'Favourites', duration: 2200 }
+      {
+        title: 'Favourites',
+        duration: 2200
+      }
     )
 
     setFavorites((prev) =>
@@ -225,8 +295,9 @@ export default function Menu() {
     )
   }
 
+  // CHECK FAVOURITE
   const isFavorite = (dish) => {
-    return favorites.some(
+    return activeFavorites.some(
       item => item.id === dish.id
     )
   }

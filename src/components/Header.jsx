@@ -26,6 +26,14 @@ export default function Header() {
   const { user, logout } = useAuth();
   const { count, openCart } = useCart();
 
+  // CUSTOMER ID
+  const userId =
+    user?.id ?? user?.userId ?? user?.ID ?? null;
+
+  const favoriteKey = userId
+    ? `royalSpiceFavorites_${userId}`
+    : null;
+
   // LOAD DATABASE MENU ITEMS
   useEffect(() => {
     api('/management/public-menu-items', { auth: false })
@@ -34,42 +42,30 @@ export default function Header() {
   }, []);
 
   // FAVORITES COUNT
-  const [favoriteCount, setFavoriteCount] = useState(() => {
-    try {
-      return JSON.parse(
-        localStorage.getItem('royalSpiceFavorites') || '[]'
-      ).length;
-    } catch {
-      return 0;
-    }
-  });
+  const [favoriteCount, setFavoriteCount] = useState(0);
 
-  // RESTRICTED STAFF ROUTES
-  const restrictedPaths = [
-    '/admin',
-    '/super-admin',
-    '/delivery'
-  ];
-
-  const isRestrictedPath = restrictedPaths.some(
-    (path) =>
-      location.pathname === path ||
-      location.pathname.startsWith(path + '/')
-  );
-
-  // FAVORITES UPDATE
+  // SYNC CUSTOMER-SPECIFIC FAVORITES
   useEffect(() => {
     const syncFavorites = () => {
+      if (!userId || !favoriteKey) {
+        setFavoriteCount(0);
+        return;
+      }
+
       try {
+        const saved = JSON.parse(
+          localStorage.getItem(favoriteKey) || '[]'
+        );
+
         setFavoriteCount(
-          JSON.parse(
-            localStorage.getItem('royalSpiceFavorites') || '[]'
-          ).length
+          Array.isArray(saved) ? saved.length : 0
         );
       } catch {
         setFavoriteCount(0);
       }
     };
+
+    syncFavorites();
 
     window.addEventListener(
       'royal-favorites-updated',
@@ -84,9 +80,25 @@ export default function Header() {
         syncFavorites
       );
 
-      window.removeEventListener('storage', syncFavorites);
+      window.removeEventListener(
+        'storage',
+        syncFavorites
+      );
     };
-  }, []);
+  }, [userId, favoriteKey]);
+
+  // RESTRICTED STAFF ROUTES
+  const restrictedPaths = [
+    '/admin',
+    '/super-admin',
+    '/delivery'
+  ];
+
+  const isRestrictedPath = restrictedPaths.some(
+    (path) =>
+      location.pathname === path ||
+      location.pathname.startsWith(path + '/')
+  );
 
   // SCROLL
   useEffect(() => {
@@ -191,9 +203,7 @@ export default function Header() {
   // SEARCH COMPONENT
   const Search = (
     <div className="relative w-full">
-
       <div className="flex items-center gap-3 rounded-lg bg-white px-4 py-3 text-navy-900">
-
         <svg
           width="18"
           height="18"
@@ -220,20 +230,16 @@ export default function Header() {
           placeholder="Search food, categories or pages"
           className="w-full bg-transparent text-sm outline-none placeholder:text-navy-900/50"
         />
-
       </div>
 
       {focus && results.length > 0 && (
         <ul className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-lg bg-white shadow-2xl">
-
           {results.map((r) => (
             <li key={r.to + r.title}>
-
               <button
                 onMouseDown={() => go(r.to)}
                 className="block w-full px-4 py-2 text-left hover:bg-gold-400/20"
               >
-
                 <span className="block text-sm font-semibold text-navy-900">
                   {r.title}
                 </span>
@@ -241,15 +247,11 @@ export default function Header() {
                 <span className="text-xs text-navy-900/60">
                   {r.desc}
                 </span>
-
               </button>
-
             </li>
           ))}
-
         </ul>
       )}
-
     </div>
   );
 
@@ -267,17 +269,13 @@ export default function Header() {
           scrolled ? 'max-h-0' : 'max-h-10'
         }`}
       >
-
         <div className="flex w-max animate-marquee whitespace-nowrap py-2 text-xs font-semibold tracking-wide">
-
           {loop.map((m, i) => (
             <span key={i} className="mx-8">
               ✦ {m}
             </span>
           ))}
-
         </div>
-
       </div>
 
       <div className="bg-navy-900 shadow-xl shadow-black/30">
@@ -287,13 +285,11 @@ export default function Header() {
 
           {/* LOGO */}
           <Link to="/" className="flex shrink-0 items-center gap-3">
-
             <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-gold-500 font-display text-xl font-bold text-gold-400">
               RS
             </span>
 
             <span className="hidden leading-tight sm:block">
-
               <span className="block font-display text-xl font-bold text-gold-400">
                 Royal Spice
               </span>
@@ -301,9 +297,7 @@ export default function Header() {
               <span className="block text-[10px] tracking-[0.3em] text-white/60">
                 FINE DINING
               </span>
-
             </span>
-
           </Link>
 
           {/* SEARCH */}
@@ -316,7 +310,6 @@ export default function Header() {
 
             {user?.role === 'user' ? (
               <>
-
                 <Link
                   to="/my-orders"
                   className="hidden rounded-lg border border-white/30 px-4 py-3 text-sm font-medium hover:bg-white/10 sm:block"
@@ -333,17 +326,14 @@ export default function Header() {
                 >
                   Logout
                 </button>
-
               </>
             ) : (
-
               <Link
                 to="/login"
                 className="rounded-lg border border-white/30 px-4 py-3 text-sm font-medium hover:bg-white/10"
               >
                 Login
               </Link>
-
             )}
 
             {/* FAVOURITES */}
@@ -352,7 +342,6 @@ export default function Header() {
               aria-label="My favourites"
               className="relative grid h-11 w-11 place-items-center rounded-lg border border-red-500/60 text-red-500 transition hover:bg-red-500 hover:text-white"
             >
-
               <svg
                 width="21"
                 height="21"
@@ -368,7 +357,6 @@ export default function Header() {
                   {favoriteCount}
                 </span>
               )}
-
             </button>
 
             {/* NOTIFICATIONS */}
@@ -380,7 +368,6 @@ export default function Header() {
               aria-label="Open cart"
               className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-semibold text-navy-900 hover:bg-gold-400"
             >
-
               <svg
                 width="20"
                 height="20"
@@ -403,7 +390,6 @@ export default function Header() {
                   {count}
                 </span>
               )}
-
             </button>
 
             {/* MOBILE MENU BUTTON */}
@@ -412,7 +398,6 @@ export default function Header() {
               className="text-gold-400 lg:hidden"
               aria-label="Menu"
             >
-
               <svg
                 width="28"
                 height="28"
@@ -421,27 +406,20 @@ export default function Header() {
                 strokeWidth="2"
                 viewBox="0 0 24 24"
               >
-
                 {open ? (
                   <path d="M6 6l12 12M18 6L6 18" />
                 ) : (
                   <path d="M4 7h16M4 12h16M4 17h16" />
                 )}
-
               </svg>
-
             </button>
-
           </div>
-
         </div>
 
         {/* DESKTOP NAVBAR */}
         <nav className="hidden border-t border-white/10 lg:block">
-
           <div className="mx-auto flex max-w-7xl items-center justify-center gap-6 px-5 py-3">
 
-            {/* HOME */}
             <NavLink
               to="/"
               end
@@ -454,7 +432,6 @@ export default function Header() {
               Home
             </NavLink>
 
-            {/* MENU, FAST FOOD, BULK ORDERS, CONTACT, ONLINE ORDER */}
             {menuNavigation.map((n) => (
               <NavLink
                 key={n.label}
@@ -467,7 +444,6 @@ export default function Header() {
                       }`
                 }
               >
-
                 {n.label}
 
                 {n.label === 'Online Order' && (
@@ -475,11 +451,9 @@ export default function Header() {
                     OFFERS
                   </span>
                 )}
-
               </NavLink>
             ))}
 
-            {/* MY ORDERS - GOLD BACKGROUND */}
             {user?.role === 'user' && (
               <NavLink
                 to="/my-orders"
@@ -488,11 +462,8 @@ export default function Header() {
                 My Orders
               </NavLink>
             )}
-
           </div>
-
         </nav>
-
       </div>
 
       {/* MOBILE DRAWER */}
@@ -501,13 +472,10 @@ export default function Header() {
           open ? 'border-t border-gold-500/30' : 'hidden'
         }`}
       >
-
         <div className="px-6 py-4">
 
-          {/* MOBILE SEARCH */}
           {Search}
 
-          {/* HOME */}
           <NavLink
             to="/"
             end
@@ -517,7 +485,6 @@ export default function Header() {
             Home
           </NavLink>
 
-          {/* OTHER NAVIGATION LINKS */}
           {menuNavigation.map((n) => (
             <NavLink
               key={n.label}
@@ -531,7 +498,6 @@ export default function Header() {
                     }`
               }
             >
-
               {n.label}
 
               {n.label === 'Online Order' && (
@@ -539,11 +505,9 @@ export default function Header() {
                   OFFERS
                 </span>
               )}
-
             </NavLink>
           ))}
 
-          {/* MY ORDERS - GOLD BACKGROUND */}
           {user?.role === 'user' && (
             <NavLink
               to="/my-orders"
@@ -556,11 +520,8 @@ export default function Header() {
 
           {/* MOBILE LOGIN / LOGOUT */}
           <div className="py-4">
-
             {user?.role === 'user' ? (
-
               <div className="flex gap-3">
-
                 <button
                   onClick={() => {
                     logout();
@@ -571,11 +532,8 @@ export default function Header() {
                 >
                   Logout
                 </button>
-
               </div>
-
             ) : (
-
               <Link
                 to="/login"
                 onClick={() => setOpen(false)}
@@ -583,15 +541,10 @@ export default function Header() {
               >
                 Login
               </Link>
-
             )}
-
           </div>
-
         </div>
-
       </div>
-
     </header>
   );
 }
