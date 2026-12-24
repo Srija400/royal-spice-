@@ -319,7 +319,7 @@ const paidOrders = orders.filter(order => {
       setStats(s && typeof s === 'object' ? s : {});
 
       if (superMode) {
-        // oru API fail aanaalum mathadhu load aagum
+// Other data will still load even if one API fails
         const safe = (path) =>
           api(path).catch((e) => {
             console.error(path, e);

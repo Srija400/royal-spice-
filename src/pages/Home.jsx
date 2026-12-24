@@ -12,8 +12,7 @@ import { api } from '../utils/api'
 
 const VIDEO_SRC = '/videos/vd.mp4'
 
-/* ================= SCROLL REVEAL (same file la irukku) ================= */
-
+/* ================= SCROLL REVEAL ================= */
 const REVEAL_CSS = `
 .reveal {
   opacity: 0;
@@ -57,7 +56,7 @@ const Reveal = ({ children, variant = 'up', delay = 0, className = '' }) => {
       ([entry]) => {
         if (entry.isIntersecting) {
           setShow(true)
-          io.disconnect() // oru thadava mattum animate aagum
+          io.disconnect() // Animation runs only once
         }
       },
       { threshold: 0.12, rootMargin: '0px 0px -60px 0px' }

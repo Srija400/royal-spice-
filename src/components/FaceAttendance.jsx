@@ -36,7 +36,7 @@ export default function FaceAttendance({ superMode }) {
     try {
       const found = await faceapi.detectSingleFace(video.current, new faceapi.TinyFaceDetectorOptions())
         .withFaceLandmarks().withFaceDescriptor();
-      if (!found) throw new Error('Face theriyala. Camera-va nera paarunga.');
+      if (!found) throw new Error('Face not detected. Please look directly at the camera.');
       const c = document.createElement('canvas');
       c.width = 240; c.height = (240 * video.current.videoHeight) / video.current.videoWidth;
       c.getContext('2d').drawImage(video.current, 0, 0, c.width, c.height);

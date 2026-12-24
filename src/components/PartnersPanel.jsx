@@ -29,7 +29,7 @@ export default function PartnersPanel() {
       </div>
       {who && (who.latitude
         ? <div className="mt-4"><LiveMap key={who.id} position={{ lat: Number(who.latitude), lng: Number(who.longitude) }} title={who.name} subtitle={who.live ? 'Live' : 'Last known location'} /></div>
-        : <p className="mt-4 text-sm text-white/60">{who.name} innum GPS on pannala.</p>)}
+        : <p className="mt-4 text-sm text-white/60">{who.name} has not enabled GPS yet.</p>)}
     </div>
   );
 }
